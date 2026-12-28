@@ -1,0 +1,45 @@
+"use client";
+
+import Image, { type ImageLoaderProps } from "next/image";
+import { useEffect, useRef, useState } from "react";
+
+const MAX_RETRIES = 3;
+
+/** 由 ESPN 直接提供縮圖：原圖約 200 KB，經 Next.js 下載再壓縮時容易逾時 */
+function thumbnail({ src, width }: ImageLoaderProps) {
+  const height = Math.round((width * 8) / 11);
+  return `https://a.espncdn.com/combiner/i?img=${new URL(src).pathname}&w=${width}&h=${height}`;
+}
+
+export function PlayerPhoto({ src, name }: { src: string | null; name: string }) {
+  const [attempt, setAttempt] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const initials = name.split(" ").map((word) => word[0]).slice(0, 2).join("");
+
+  function retry() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setAttempt((n) => n + 1), 1000 * 2 ** attempt);
+  }
+
+  return (
+    <span className="relative hidden size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised text-xs text-muted sm:flex">
+      {!loaded && <span aria-hidden>{initials}</span>}
+      {src && attempt <= MAX_RETRIES && (
+        <Image
+          key={attempt}
+          loader={thumbnail}
+          src={src}
+          alt=""
+          width={55}
+          height={40}
+          onLoad={() => setLoaded(true)}
+          onError={retry}
+          className="absolute inset-0 size-10 object-cover"
+        />
+      )}
+    </span>
+  );
+}

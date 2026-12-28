@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MY-NBA數據查詢
 
-## Getting Started
-
-First, run the development server:
+NBA 即時比分、球員數據與傷病出賽狀況。使用 Next.js（App Router）、TypeScript、Tailwind CSS。
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev     # 開發，http://localhost:3000
+npm run build   # 正式建置
+npm test        # 數據轉換邏輯測試
+npm run lint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 數據來源
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+ESPN 的公開 JSON 端點，不需要 API key。這不是有正式文件的 API，格式可能變動；
+要更換來源時，只需修改 `src/lib/espn.ts` 與 `src/lib/normalize.ts`。
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| 端點 | 內容 |
+| --- | --- |
+| `/api/games?date=YYYYMMDD` | 當日賽程與比分（美國東部日期，省略時為最新賽程） |
+| `/api/games/[id]` | 單場比分、球員數據、傷病與出賽狀況 |
+| `/api/players` | 本季所有出賽球員的場均數據（快取 30 分鐘） |
 
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+比賽進行中每 10 秒更新，分頁在背景時暫停。傷病名單是目前狀態，因此已結束的比賽只顯示當場的未出賽原因。
