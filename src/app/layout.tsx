@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Geist } from "next/font/google";
-import Image from "next/image";
 import Link from "next/link";
 import { SiteNav } from "@/components/site-nav";
 import "./globals.css";
@@ -28,7 +27,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="bg-ink text-white">
           <div className="mx-auto flex max-w-6xl flex-wrap items-stretch justify-between gap-x-6 px-4">
             <Link href="/" className="flex items-center gap-2 py-3 focus-visible:outline-white">
-              <Image src="/nba-logo.png" alt="" width={203} height={460} sizes="16px" loading="eager" className="mr-1 h-9 w-auto" />
               <span className="font-display text-3xl font-bold leading-none">MY-NBA</span>
               <span className="font-medium">數據查詢</span>
             </Link>
