@@ -1,4 +1,5 @@
 import { teamColor } from "./color.ts";
+import { headshotUrl } from "./headshots.ts";
 import { teamName } from "./labels.ts";
 import type { PlayerAverages, PlayerLeaders, StatKey } from "./types.ts";
 
@@ -52,7 +53,7 @@ export function normalizeLeaders(
         teamAbbr: abbr,
         color: teamColor(athlete.teams?.[0]?.color),
         position: athlete.position?.abbreviation ?? null,
-        headshot: athlete.headshot?.href ?? null,
+        headshot: headshotUrl(athlete.id, athlete.headshot?.href),
         games: value("general", "gamesPlayed"),
         averages: Object.fromEntries(
           STAT_KEYS.map((key) => [key, value(...STAT_FIELDS[key])]),

@@ -8,6 +8,7 @@ const MAX_RETRY_DELAY = 30_000;
 
 /** 由 ESPN 直接提供縮圖：原圖約 200 KB，經 Next.js 下載再壓縮時容易逾時 */
 function thumbnail({ src, width }: ImageLoaderProps) {
+  if (src.startsWith("/")) return `${src}?w=${width}`; // public/ 內的替代照片
   const height = Math.round((width * 8) / 11);
   return `https://a.espncdn.com/combiner/i?img=${new URL(src).pathname}&w=${width}&h=${height}`;
 }

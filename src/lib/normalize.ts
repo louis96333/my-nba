@@ -1,4 +1,5 @@
 import { teamColor } from "./color.ts";
+import { headshotUrl } from "./headshots.ts";
 import { injuryPart, reasonLabel, teamName } from "./labels.ts";
 import type {
   GameDetail, GameState, GameStatus, GameSummary, Injury, Player,
@@ -238,7 +239,7 @@ function parseTeamDetail(
       name: a.displayName,
       jersey: a.jersey ?? null,
       position: a.position?.abbreviation ?? null,
-      headshot: a.headshot?.href ?? null,
+      headshot: headshotUrl(id, a.headshot?.href),
       starter: b?.starter ?? false,
       availability: availability(state, injury, b, hasPlayed, gameDay),
       injury,
