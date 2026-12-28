@@ -3,7 +3,8 @@
 import Image, { type ImageLoaderProps } from "next/image";
 import { useEffect, useRef, useState } from "react";
 
-const MAX_RETRIES = 3;
+/** 失敗後持續重試，間隔由 1 秒逐次加倍到最長 30 秒，短暫斷線後照片能自行恢復 */
+const MAX_RETRY_DELAY = 30_000;
 
 /** 由 ESPN 直接提供縮圖：原圖約 200 KB，經 Next.js 下載再壓縮時容易逾時 */
 function thumbnail({ src, width }: ImageLoaderProps) {
@@ -27,13 +28,13 @@ export function PlayerPhoto({ src, name, width = 55, className }: {
 
   function retry() {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setAttempt((n) => n + 1), 1000 * 2 ** attempt);
+    timer.current = setTimeout(() => setAttempt((n) => n + 1), Math.min(1000 * 2 ** attempt, MAX_RETRY_DELAY));
   }
 
   return (
     <span className={`relative flex shrink-0 items-center justify-center overflow-hidden ${className}`}>
       {!loaded && <span aria-hidden>{initials}</span>}
-      {src && attempt <= MAX_RETRIES && (
+      {src && (
         <Image
           key={attempt}
           loader={thumbnail}
