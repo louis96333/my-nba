@@ -23,6 +23,9 @@ function shift(date: string, days: number) {
   return d.toISOString().slice(0, 10).replaceAll("-", "");
 }
 
+const format = (date: string, options: Intl.DateTimeFormatOptions) =>
+  toUtc(date).toLocaleDateString("zh-TW", { timeZone: "UTC", ...options });
+
 export function Scoreboard() {
   const param = useSearchParams().get("date");
   const { data, error, reload } = usePolling<ScoreboardData>(
@@ -31,27 +34,20 @@ export function Scoreboard() {
   );
   const date = data?.date ?? (param && /^\d{8}$/.test(param) ? param : null);
   const games = data && [...data.games].sort((a, b) => ORDER[a.status.state] - ORDER[b.status.state]);
-  const navClass = "rounded-md bg-panel px-3 py-2 font-medium hover:bg-raised";
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">
-            {date
-              ? toUtc(date).toLocaleDateString("zh-TW", {
-                  timeZone: "UTC", year: "numeric", month: "long", day: "numeric", weekday: "short",
-                })
-              : "賽程"}
-          </h1>
-          <p className="mt-1 text-sm text-muted">日期為美國東部時間，開賽時間為你的當地時間</p>
-        </div>
-        <nav aria-label="切換日期" className="flex gap-2">
-          {date && <Link className={navClass} href={`/?date=${shift(date, -1)}`}>前一天</Link>}
-          <Link className={navClass} href="/">最新賽程</Link>
-          {date && <Link className={navClass} href={`/?date=${shift(date, 1)}`}>後一天</Link>}
-        </nav>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <h1 className="font-display text-5xl font-bold leading-none">
+          {date ? format(date, { month: "long", day: "numeric" }) : "賽程"}
+          {games && games.length > 0 && (
+            <span className="ml-4 font-sans text-base font-medium text-muted">{games.length} 場比賽</span>
+          )}
+        </h1>
+        {param && <Link href="/" className="font-medium underline underline-offset-4 hover:text-live">回到最新賽程</Link>}
       </div>
+
+      {date && <DateStrip date={date} />}
 
       {error && <ErrorNotice message={error} stale={!!data} onRetry={reload} />}
       {!data && !error && <Loading />}
@@ -63,36 +59,92 @@ export function Scoreboard() {
           {games.map((game) => <GameCard key={game.id} game={game} />)}
         </ul>
       )}
-      {data && <div className="mt-6"><UpdatedAt iso={data.updatedAt} seconds={interval(data) / 1000} /></div>}
+      {data && (
+        <div className="mt-6 flex flex-wrap justify-between gap-x-6 gap-y-1">
+          <p className="text-sm text-muted">日期為美國東部時間，開賽時間為你的當地時間</p>
+          <UpdatedAt iso={data.updatedAt} seconds={interval(data) / 1000} />
+        </div>
+      )}
     </>
   );
 }
 
+function DateStrip({ date }: { date: string }) {
+  return (
+    <nav aria-label="切換日期" className="mb-8 grid grid-cols-[2.75rem_repeat(5,1fr)_2.75rem] border-y border-line sm:grid-cols-[3.5rem_repeat(7,1fr)_3.5rem]">
+      <DayArrow date={shift(date, -1)} label="前一天" path="M15 5l-7 7 7 7" />
+      {[-3, -2, -1, 0, 1, 2, 3].map((offset) => {
+        const day = shift(date, offset);
+        return (
+          <Link
+            key={day}
+            href={`/?date=${day}`}
+            scroll={false}
+            aria-current={offset === 0 ? "date" : undefined}
+            className={`${Math.abs(offset) === 3 ? "hidden sm:flex" : "flex"} flex-col items-center py-2.5 text-muted hover:bg-raised hover:text-ink aria-[current=date]:bg-ink aria-[current=date]:text-white`}
+          >
+            <span className="text-xs sm:text-sm">{format(day, { weekday: "short" })}</span>
+            <span className="font-display text-xl font-bold leading-tight sm:text-2xl">
+              {+day.slice(4, 6)}/{+day.slice(6, 8)}
+            </span>
+          </Link>
+        );
+      })}
+      <DayArrow date={shift(date, 1)} label="後一天" path="M9 5l7 7-7 7" />
+    </nav>
+  );
+}
+
+function DayArrow({ date, label, path }: { date: string; label: string; path: string }) {
+  return (
+    <Link
+      href={`/?date=${date}`}
+      scroll={false}
+      aria-label={label}
+      title={label}
+      className="flex items-center justify-center hover:bg-raised active:bg-line"
+    >
+      <svg aria-hidden viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d={path} />
+      </svg>
+    </Link>
+  );
+}
+
 function GameCard({ game }: { game: GameSummary }) {
+  const { home, away } = game;
   return (
     <li>
       <Link
         href={`/games/${game.id}`}
-        className={`block rounded-xl border bg-panel p-4 hover:bg-raised ${game.status.state === "in" ? "border-live/60" : "border-line"}`}
+        className="block overflow-hidden rounded-lg bg-panel shadow-[0_1px_2px_rgb(18_23_30/0.12)] transition-shadow hover:shadow-[0_6px_18px_rgb(18_23_30/0.18)]"
       >
-        <div className="mb-3 text-sm"><GameStatusText game={game} /></div>
-        <TeamRow team={game.away} rival={game.home} final={game.status.state === "post"} />
-        <TeamRow team={game.home} rival={game.away} final={game.status.state === "post"} />
+        <div className="px-4 pb-2 pt-3 text-sm"><GameStatusText game={game} /></div>
+        <TeamRow team={away} rival={home} />
+        <TeamRow team={home} rival={away} />
       </Link>
     </li>
   );
 }
 
-function TeamRow({ team, rival, final }: { team: TeamScore; rival: TeamScore; final: boolean }) {
-  const lost = final && (team.score ?? 0) < (rival.score ?? 0);
+/** 只有領先（或獲勝）的一方，比分會填上球隊色 */
+function TeamRow({ team, rival }: { team: TeamScore; rival: TeamScore }) {
+  const leading = (team.score ?? 0) > (rival.score ?? 0);
   return (
-    <div className="flex items-center gap-3 py-1.5">
-      {team.logo && <Image src={team.logo} alt="" width={36} height={36} />}
-      <span className="font-semibold">{team.name}</span>
-      <span className="text-sm text-muted tabular-nums">{team.record}</span>
-      <span className={`ml-auto text-2xl font-bold tabular-nums ${lost ? "text-muted" : ""}`}>
-        {team.score}
+    <div className="flex h-16 items-center gap-3 border-t border-line pl-4">
+      {team.logo && <Image src={team.logo} alt="" width={40} height={40} />}
+      <span>
+        <span className={`block text-lg leading-tight ${leading ? "font-bold" : "font-medium"}`}>{team.name}</span>
+        <span className="block text-xs text-muted tabular-nums">{team.record}</span>
       </span>
+      {team.score !== null && (
+        <span
+          style={leading ? { backgroundColor: team.color } : undefined}
+          className={`ml-auto flex h-full w-24 items-center justify-center font-display text-4xl tabular-nums ${leading ? "font-bold text-white" : "font-medium text-muted"}`}
+        >
+          <span key={team.score} className="motion-safe:animate-score">{team.score}</span>
+        </span>
+      )}
     </div>
   );
 }

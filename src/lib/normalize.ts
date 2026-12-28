@@ -1,3 +1,4 @@
+import { teamColor } from "./color.ts";
 import { injuryPart, reasonLabel, teamName } from "./labels.ts";
 import type {
   GameDetail, GameState, GameStatus, GameSummary, Injury, Player,
@@ -20,6 +21,7 @@ interface EspnCompetitor {
     name?: string;
     displayName?: string;
     logo?: string;
+    color?: string;
     logos?: { href: string }[];
   };
   linescores?: { displayValue?: string }[];
@@ -98,6 +100,7 @@ function parseTeam(c: EspnCompetitor, state: GameState): TeamScore {
       c.team.shortDisplayName ?? c.team.name ?? c.team.displayName ?? c.team.abbreviation,
     ),
     logo: c.team.logo ?? c.team.logos?.[0]?.href ?? null,
+    color: teamColor(c.team.color),
     score: state === "pre" || c.score == null || Number.isNaN(score) ? null : score,
     record: (records.find((r) => r.type === "total") ?? records[0])?.summary ?? null,
     linescores: (c.linescores ?? []).map((l) => l.displayValue ?? "-"),

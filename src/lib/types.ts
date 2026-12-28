@@ -11,6 +11,8 @@ export interface TeamScore {
   abbr: string;
   name: string;
   logo: string | null;
+  /** 球隊代表色，已確保白字可讀 */
+  color: string;
   /** 未開賽時為 null */
   score: number | null;
   record: string | null;
@@ -102,6 +104,7 @@ export interface PlayerAverages {
   name: string;
   team: string;
   teamAbbr: string;
+  color: string;
   position: string | null;
   headshot: string | null;
   games: number;

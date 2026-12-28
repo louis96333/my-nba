@@ -1,33 +1,54 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 @theme {
-  --color-ink: #10151c;
-  --color-panel: #19212b;
-  --color-raised: #222d39;
-  --color-line: #303d4b;
-  --color-chalk: #f1f4f6;
-  --color-muted: #9dabb8;
-  --color-live: #ff8a4c;
-  --color-ok: #6fd3a0;
-  --color-warn: #f2c65c;
-  --color-out: #ff8589;
+  --color-court: #edf0f3;
+  --color-panel: #ffffff;
+  --color-raised: #e1e6eb;
+  --color-line: #d3dae0;
+  --color-ink: #12171e;
+  --color-muted: #55606c;
+  --color-live: #c93310;
+  --color-ok: #19704a;
+  --color-warn: #855700;
+  --color-out: #b3232c;
+  --animate-score: score 500ms ease-out;
+
+  @keyframes score {
+    from { transform: translateY(-0.18em); opacity: 0.35; }
+  }
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-display: var(--font-barlow), "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
 }
 
 body {
-  background: var(--color-ink);
-  color: var(--color-chalk);
+  background: var(--color-court);
+  color: var(--color-ink);
   font-family: var(--font-sans);
 }
 
 :focus-visible {
   outline: 2px solid var(--color-live);
   outline-offset: 2px;
+}
+
+/* 單場頁首：客隊色塊斜切蓋在主隊色塊上，中間留一道白線 */
+.split-edge,
+.split-away {
+  position: absolute;
+  inset: 0;
+  --slant: clamp(14px, 4vw, 44px);
+}
+.split-edge {
+  background: var(--color-panel);
+  clip-path: polygon(0 0, calc(50% + var(--slant) + 3px) 0, calc(50% - var(--slant) + 3px) 100%, 0 100%);
+}
+.split-away {
+  clip-path: polygon(0 0, calc(50% + var(--slant) - 3px) 0, calc(50% - var(--slant) - 3px) 100%, 0 100%);
 }

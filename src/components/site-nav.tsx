@@ -11,13 +11,13 @@ const LINKS = [
 
 function Links({ active }: { active: string | null }) {
   return (
-    <nav aria-label="主選單" className="flex gap-1">
+    <nav aria-label="主選單" className="flex gap-6">
       {LINKS.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={active === href ? "page" : undefined}
-          className="rounded-md px-3 py-2 font-medium text-muted hover:text-chalk aria-[current=page]:bg-raised aria-[current=page]:text-chalk"
+          className="flex items-center border-b-4 border-transparent pt-1 font-medium text-white/75 hover:text-white focus-visible:outline-white aria-[current=page]:border-white aria-[current=page]:text-white max-sm:pb-2"
         >
           {label}
         </Link>

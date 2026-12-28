@@ -11,7 +11,13 @@ function thumbnail({ src, width }: ImageLoaderProps) {
   return `https://a.espncdn.com/combiner/i?img=${new URL(src).pathname}&w=${width}&h=${height}`;
 }
 
-export function PlayerPhoto({ src, name }: { src: string | null; name: string }) {
+/** 外框大小與底色由 className 決定，width 是照片的顯示寬度 */
+export function PlayerPhoto({ src, name, width = 55, className }: {
+  src: string | null;
+  name: string;
+  width?: number;
+  className: string;
+}) {
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -25,7 +31,7 @@ export function PlayerPhoto({ src, name }: { src: string | null; name: string })
   }
 
   return (
-    <span className="relative hidden size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-raised text-xs text-muted sm:flex">
+    <span className={`relative flex shrink-0 items-center justify-center overflow-hidden ${className}`}>
       {!loaded && <span aria-hidden>{initials}</span>}
       {src && attempt <= MAX_RETRIES && (
         <Image
@@ -33,13 +39,17 @@ export function PlayerPhoto({ src, name }: { src: string | null; name: string })
           loader={thumbnail}
           src={src}
           alt=""
-          width={55}
-          height={40}
+          width={width}
+          height={Math.round((width * 8) / 11)}
           onLoad={() => setLoaded(true)}
           onError={retry}
-          className="absolute inset-0 size-10 object-cover"
+          className="absolute inset-0 size-full object-cover object-bottom"
         />
       )}
     </span>
   );
+}
+
+export function Avatar({ src, name }: { src: string | null; name: string }) {
+  return <PlayerPhoto src={src} name={name} className="size-10 rounded-full bg-raised text-xs text-muted" />;
 }

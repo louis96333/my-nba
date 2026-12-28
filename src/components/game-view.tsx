@@ -8,6 +8,7 @@ import { BoxScore } from "./box-score";
 import { ErrorNotice, Loading, UpdatedAt } from "./feedback";
 import { GameStatusText } from "./game-status";
 import { InjuryReport } from "./injury-report";
+import { TeamComparison } from "./team-comparison";
 import { usePolling } from "./use-polling";
 
 const interval = (data: GameDetail | null) =>
@@ -19,12 +20,13 @@ export function GameView() {
 
   return (
     <>
-      <Link href="/" className="mb-4 inline-block text-muted hover:text-chalk">返回賽程</Link>
+      <Link href="/" className="mb-4 inline-block font-medium underline underline-offset-4 hover:text-live">返回賽程</Link>
       {error && <ErrorNotice message={error} stale={!!game} onRetry={reload} />}
       {!game && !error && <Loading />}
       {game && (
-        <div className="space-y-8">
+        <div className="space-y-12">
           <ScoreHeader game={game} />
+          <TeamComparison away={game.away} home={game.home} />
           <InjuryReport game={game} />
           <BoxScore team={game.away} state={game.status.state} />
           <BoxScore team={game.home} state={game.status.state} />
@@ -37,61 +39,83 @@ export function GameView() {
 
 function ScoreHeader({ game }: { game: GameDetail }) {
   const { away, home } = game;
-  const periods = Math.max(4, away.linescores.length, home.linescores.length);
   return (
-    <section aria-label="比分" className="rounded-xl border border-line bg-panel p-4 sm:p-6">
+    <section aria-label="比分" className="overflow-hidden rounded-lg bg-panel shadow-[0_1px_2px_rgb(18_23_30/0.12)]">
       <h1 className="sr-only">{away.name} 對 {home.name}</h1>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <TeamBlock team={away} side="客隊" />
-        <div className="text-center">
-          {away.score !== null && home.score !== null && (
-            <p className="mb-1 text-4xl font-bold tabular-nums sm:text-6xl">
-              {away.score}<span className="mx-2 text-muted">:</span>{home.score}
-            </p>
-          )}
-          <GameStatusText game={game} />
+      <div className="relative text-white" style={{ backgroundColor: home.color }}>
+        <div className="split-edge" />
+        <div className="split-away" style={{ backgroundColor: away.color }} />
+        <div className="relative grid grid-cols-2">
+          <TeamSide team={away} rival={home} side="客隊" />
+          <TeamSide team={home} rival={away} side="主隊" mirrored />
         </div>
-        <TeamBlock team={home} side="主隊" />
       </div>
-      {game.status.state !== "pre" && (
-        <div className="mt-6 overflow-x-auto">
-          <table className="mx-auto text-center tabular-nums">
-            <caption className="sr-only">各節得分</caption>
-            <thead className="text-sm text-muted">
-              <tr>
-                <th scope="col" className="px-3 py-1 text-left font-medium">球隊</th>
-                {Array.from({ length: periods }, (_, i) => (
-                  <th key={i} scope="col" className="px-3 py-1 font-medium">
-                    {i < 4 ? i + 1 : `OT${i - 3}`}
-                  </th>
-                ))}
-                <th scope="col" className="px-3 py-1 font-medium">總分</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[away, home].map((team) => (
-                <tr key={team.id}>
-                  <th scope="row" className="whitespace-nowrap px-3 py-1 text-left font-medium">{team.name}</th>
-                  {Array.from({ length: periods }, (_, i) => (
-                    <td key={i} className="px-3 py-1">{team.linescores[i] ?? "-"}</td>
-                  ))}
-                  <td className="px-3 py-1 font-bold">{team.score}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="flex flex-col items-center gap-3 px-4 py-5">
+        <div className="text-lg"><GameStatusText game={game} /></div>
+        {game.status.state !== "pre" && <LineScore away={away} home={home} />}
+      </div>
     </section>
   );
 }
 
-function TeamBlock({ team, side }: { team: TeamDetail; side: string }) {
+function TeamSide({ team, rival, side, mirrored = false }: {
+  team: TeamDetail;
+  rival: TeamDetail;
+  side: string;
+  mirrored?: boolean;
+}) {
+  const leading = (team.score ?? 0) > (rival.score ?? 0);
   return (
-    <div className="flex flex-col items-center gap-1 text-center">
-      {team.logo && <Image src={team.logo} alt="" width={72} height={72} className="size-14 sm:size-18" />}
-      <p className="text-lg font-bold">{team.name}</p>
-      <p className="text-sm text-muted tabular-nums">{side} {team.record}</p>
+    <div className={`flex flex-col items-center justify-between gap-3 px-5 py-6 sm:px-10 sm:py-10 ${mirrored ? "sm:flex-row-reverse" : "sm:flex-row"}`}>
+      <div className={`flex flex-col items-center gap-2 ${mirrored ? "sm:items-end" : "sm:items-start"}`}>
+        {team.logo && (
+          <span className="flex size-16 items-center justify-center rounded-full bg-white sm:size-20">
+            <Image src={team.logo} alt="" width={64} height={64} className="size-12 sm:size-16" />
+          </span>
+        )}
+        <p className="text-2xl font-bold leading-tight sm:text-3xl">{team.name}</p>
+        <p className="text-sm tabular-nums">{side} {team.record}</p>
+      </div>
+      {team.score !== null && (
+        <p className={`font-display text-7xl leading-none tabular-nums sm:text-8xl lg:text-9xl ${leading ? "font-bold" : "font-medium"}`}>
+          <span key={team.score} className="inline-block motion-safe:animate-score">{team.score}</span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+function LineScore({ away, home }: { away: TeamDetail; home: TeamDetail }) {
+  const periods = Math.max(4, away.linescores.length, home.linescores.length);
+  const best = (i: number, team: TeamDetail, rival: TeamDetail) =>
+    Number(team.linescores[i]) > Number(rival.linescores[i]);
+  return (
+    <div className="max-w-full overflow-x-auto">
+      <table className="text-center tabular-nums">
+        <caption className="sr-only">各節得分</caption>
+        <thead className="text-sm text-muted">
+          <tr>
+            <th scope="col" className="px-3 py-1 text-left font-medium">球隊</th>
+            {Array.from({ length: periods }, (_, i) => (
+              <th key={i} scope="col" className="px-3 py-1 font-medium sm:px-5">{i < 4 ? i + 1 : `OT${i - 3}`}</th>
+            ))}
+            <th scope="col" className="px-3 py-1 font-medium sm:px-5">總分</th>
+          </tr>
+        </thead>
+        <tbody className="font-display text-xl">
+          {[[away, home], [home, away]].map(([team, rival]) => (
+            <tr key={team.id}>
+              <th scope="row" className="whitespace-nowrap px-3 py-1 text-left font-sans text-base font-medium">{team.name}</th>
+              {Array.from({ length: periods }, (_, i) => (
+                <td key={i} className={`px-3 py-1 sm:px-5 ${best(i, team, rival) ? "font-bold" : "font-medium text-muted"}`}>
+                  {team.linescores[i] ?? "-"}
+                </td>
+              ))}
+              <td className="px-3 py-1 font-bold sm:px-5">{team.score}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

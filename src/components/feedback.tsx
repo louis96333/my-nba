@@ -10,7 +10,7 @@ export function ErrorNotice({ message, stale, onRetry }: {
   return (
     <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-out/50 bg-panel px-4 py-3">
       <p>{message}{stale && "，目前顯示的是上次更新的數據"}</p>
-      <button type="button" onClick={onRetry} className="rounded-md bg-raised px-3 py-1.5 font-medium hover:bg-line">
+      <button type="button" onClick={onRetry} className="rounded-md bg-ink px-3 py-1.5 font-medium text-white hover:bg-muted">
         重新載入
       </button>
     </div>

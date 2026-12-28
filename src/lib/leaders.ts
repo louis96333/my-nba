@@ -1,3 +1,4 @@
+import { teamColor } from "./color.ts";
 import { teamName } from "./labels.ts";
 import type { PlayerAverages, PlayerLeaders, StatKey } from "./types.ts";
 
@@ -20,6 +21,7 @@ export interface EspnLeaders {
       displayName: string;
       teamShortName?: string;
       teamName?: string;
+      teams?: { color?: string }[];
       position?: { abbreviation?: string };
       headshot?: { href?: string };
     };
@@ -48,6 +50,7 @@ export function normalizeLeaders(
         name: athlete.displayName,
         team: teamName(abbr, athlete.teamName ?? abbr),
         teamAbbr: abbr,
+        color: teamColor(athlete.teams?.[0]?.color),
         position: athlete.position?.abbreviation ?? null,
         headshot: athlete.headshot?.href ?? null,
         games: value("general", "gamesPlayed"),

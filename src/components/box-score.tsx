@@ -1,6 +1,6 @@
 import type { GameState, Shooting, StatLine, TeamDetail } from "@/lib/types";
 import { Availability } from "./availability";
-import { PlayerPhoto } from "./player-photo";
+import { Avatar } from "./player-photo";
 
 const shot = (s: Shooting) => (
   <>
@@ -11,7 +11,7 @@ const shot = (s: Shooting) => (
 
 const COLUMNS: { label: string; render: (s: StatLine) => React.ReactNode }[] = [
   { label: "時間", render: (s) => s.minutes },
-  { label: "得分", render: (s) => <strong>{s.points}</strong> },
+  { label: "得分", render: (s) => <strong className="font-display text-2xl leading-none">{s.points}</strong> },
   { label: "命中率", render: (s) => shot(s.fg) },
   { label: "三分", render: (s) => shot(s.three) },
   { label: "罰球", render: (s) => shot(s.ft) },
@@ -26,13 +26,13 @@ const COLUMNS: { label: string; render: (s: StatLine) => React.ReactNode }[] = [
 
 export function BoxScore({ team, state }: { team: TeamDetail; state: GameState }) {
   const columns = state === "pre" ? [] : COLUMNS;
-  const sticky = "sticky left-0 bg-panel px-3 py-2 text-left font-normal";
+  const sticky = "sticky left-0 z-10 bg-panel px-3 py-2 text-left font-normal";
   return (
     <section aria-labelledby={`box-${team.id}`}>
-      <h2 id={`box-${team.id}`} className="mb-3 text-xl font-bold">
+      <h2 id={`box-${team.id}`} className="rounded-t-lg px-4 py-3 text-xl font-bold text-white" style={{ backgroundColor: team.color }}>
         {team.name}{state === "pre" ? "球員名單" : "球員數據"}
       </h2>
-      <div className="overflow-x-auto rounded-xl border border-line bg-panel">
+      <div className="overflow-x-auto rounded-b-lg bg-panel">
         <table className="w-full text-right tabular-nums">
           <thead className="border-b border-line text-sm text-muted">
             <tr>
@@ -48,7 +48,7 @@ export function BoxScore({ team, state }: { team: TeamDetail; state: GameState }
               <tr key={p.id}>
                 <th scope="row" className={sticky}>
                   <div className="flex items-center gap-3">
-                    <PlayerPhoto src={p.headshot} name={p.name} />
+                    <span className="hidden sm:block"><Avatar src={p.headshot} name={p.name} /></span>
                     <span className="min-w-28">
                       <span className="block font-medium">{p.name}</span>
                       <span className="block text-xs text-muted">
