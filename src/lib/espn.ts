@@ -2,6 +2,7 @@ import {
   normalizeEvent, normalizeGame,
   type EspnEvent, type EspnInjuries, type EspnRoster, type EspnSummary,
 } from "./normalize";
+import { easternDays } from "./day";
 import { normalizeLeaders, STAT_FIELDS, STAT_KEYS, type EspnLeaders } from "./leaders";
 import type { GameDetail, PlayerLeaders, Scoreboard } from "./types";
 
@@ -67,16 +68,19 @@ export function getLeaders(): Promise<PlayerLeaders> {
   });
 }
 
-export async function getScoreboard(date: string | null): Promise<Scoreboard> {
-  const data = await get<{ day?: { date?: string }; events?: EspnEvent[] }>(
-    `/scoreboard${date ? `?dates=${date}` : ""}`,
-    5,
+/** 開賽時間在 from（含）到 to（不含）之間的比賽 */
+export async function getScoreboard(from: number, to: number): Promise<Scoreboard> {
+  const days = await Promise.all(
+    easternDays(from, to).map((day) => get<{ events?: EspnEvent[] }>(`/scoreboard?dates=${day}`, 5)),
   );
-  const easternToday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
-  const day = date ?? data.day?.date ?? easternToday.format(new Date());
   return {
-    date: day.replaceAll("-", ""),
-    games: (data.events ?? []).map(normalizeEvent),
+    games: days
+      .flatMap((data) => data.events ?? [])
+      .map(normalizeEvent)
+      .filter((game) => {
+        const tipOff = Date.parse(game.date);
+        return tipOff >= from && tipOff < to;
+      }),
     updatedAt: new Date().toISOString(),
   };
 }

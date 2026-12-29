@@ -91,8 +91,6 @@ export interface GameDetail {
 }
 
 export interface Scoreboard {
-  /** 美國賽程日 YYYYMMDD */
-  date: string;
   games: GameSummary[];
   updatedAt: string;
 }

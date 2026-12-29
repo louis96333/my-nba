@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { localDay, localDayRange } from "@/lib/day";
 import type { GameSummary, Scoreboard as ScoreboardData, TeamScore } from "@/lib/types";
 import { ErrorNotice, Loading, UpdatedAt } from "./feedback";
 import { GameStatusText } from "./game-status";
@@ -28,26 +29,29 @@ const format = (date: string, options: Intl.DateTimeFormatOptions) =>
 
 export function Scoreboard() {
   const param = useSearchParams().get("date");
+  // 每次更新時重新計算，頁面開著跨過午夜也會換到新的一天
+  const today = localDay(new Date());
+  const date = param && /^\d{8}$/.test(param) ? param : today;
+  const { from, to } = localDayRange(date);
   const { data, error, reload } = usePolling<ScoreboardData>(
-    param ? `/api/games?date=${encodeURIComponent(param)}` : "/api/games",
+    `/api/games?from=${from}&to=${to}`,
     interval,
   );
-  const date = data?.date ?? (param && /^\d{8}$/.test(param) ? param : null);
   const games = data && [...data.games].sort((a, b) => ORDER[a.status.state] - ORDER[b.status.state]);
 
   return (
     <>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <h1 className="font-display text-5xl font-bold leading-none">
-          {date ? format(date, { month: "long", day: "numeric" }) : "賽程"}
+          {format(date, { month: "long", day: "numeric" })}
           {games && games.length > 0 && (
             <span className="ml-4 font-sans text-base font-medium text-muted">{games.length} 場比賽</span>
           )}
         </h1>
-        {param && <Link href="/" className="font-medium underline underline-offset-4 hover:text-live">回到最新賽程</Link>}
+        {date !== today && <Link href="/" className="font-medium underline underline-offset-4 hover:text-live">回到今天</Link>}
       </div>
 
-      {date && <DateStrip date={date} />}
+      <DateStrip date={date} today={today} />
 
       {error && <ErrorNotice message={error} stale={!!data} onRetry={reload} />}
       {!data && !error && <Loading />}
@@ -61,7 +65,7 @@ export function Scoreboard() {
       )}
       {data && (
         <div className="mt-6 flex flex-wrap justify-between gap-x-6 gap-y-1">
-          <p className="text-sm text-muted">日期為美國東部時間，開賽時間為你的當地時間</p>
+          <p className="text-sm text-muted">日期與開賽時間皆為你的當地時間</p>
           <UpdatedAt iso={data.updatedAt} seconds={interval(data) / 1000} />
         </div>
       )}
@@ -69,16 +73,18 @@ export function Scoreboard() {
   );
 }
 
-function DateStrip({ date }: { date: string }) {
+function DateStrip({ date, today }: { date: string; today: string }) {
+  // 今天使用不帶日期的網址，隔天重新整理時才不會停在舊日期
+  const hrefFor = (day: string) => (day === today ? "/" : `/?date=${day}`);
   return (
     <nav aria-label="切換日期" className="mb-8 grid grid-cols-[2.75rem_repeat(5,1fr)_2.75rem] border-y border-line sm:grid-cols-[3.5rem_repeat(7,1fr)_3.5rem]">
-      <DayArrow date={shift(date, -1)} label="前一天" path="M15 5l-7 7 7 7" />
+      <DayArrow href={hrefFor(shift(date, -1))} label="前一天" path="M15 5l-7 7 7 7" />
       {[-3, -2, -1, 0, 1, 2, 3].map((offset) => {
         const day = shift(date, offset);
         return (
           <Link
             key={day}
-            href={`/?date=${day}`}
+            href={hrefFor(day)}
             scroll={false}
             aria-current={offset === 0 ? "date" : undefined}
             className={`${Math.abs(offset) === 3 ? "hidden sm:flex" : "flex"} flex-col items-center py-2.5 text-muted hover:bg-raised hover:text-ink aria-[current=date]:bg-ink aria-[current=date]:text-white`}
@@ -90,15 +96,15 @@ function DateStrip({ date }: { date: string }) {
           </Link>
         );
       })}
-      <DayArrow date={shift(date, 1)} label="後一天" path="M9 5l7 7-7 7" />
+      <DayArrow href={hrefFor(shift(date, 1))} label="後一天" path="M9 5l7 7-7 7" />
     </nav>
   );
 }
 
-function DayArrow({ date, label, path }: { date: string; label: string; path: string }) {
+function DayArrow({ href, label, path }: { href: string; label: string; path: string }) {
   return (
     <Link
-      href={`/?date=${date}`}
+      href={href}
       scroll={false}
       aria-label={label}
       title={label}
